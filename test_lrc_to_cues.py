@@ -56,4 +56,12 @@ assert run("""[00:00.00]作词 : Writer A
 [00:05.00]first sung line
 [00:09.00]
 """) == [(0.0, 5.0, "Song - Artist"), (5.0, 9.0, "first sung line")]
+
+# enhanced (A2) LRC word stamps <mm:ss.xx> are timing, not lyrics: they must not reach the screen,
+# nor hide a stamped credit line from the skip
+assert run("""[00:01.00]<00:01.00>作词 : Writer A
+[00:05.00]<00:05.00>first <00:05.60>sung <00:06.20>line <00:08.90>
+[00:09.00]<00:09.00>我<00:09.40>爱<00:09.80>你
+[00:13.00]
+""") == [(5.0, 9.0, "first sung line"), (9.0, 13.0, "我爱你")]
 print("ok")

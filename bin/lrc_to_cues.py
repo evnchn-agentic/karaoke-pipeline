@@ -10,6 +10,7 @@ import re
 import sys
 
 TS = re.compile(r"\[(\d+):(\d+(?:\.\d+)?)\]")
+WORD_TS = re.compile(r"<\d+:\d+(?:\.\d+)?>")  # enhanced (A2) LRC per-word stamp
 META = re.compile(r"^\[[a-zA-Z]+:")
 # "作曲 : X" / "词：X" / "Mixed By : X": a short label naming a credit role, then a colon
 CREDIT = re.compile(
@@ -34,7 +35,7 @@ def main():
         stamps = TS.findall(line)
         if not stamps or META.match(line):
             continue
-        text = TS.sub("", line).strip()
+        text = WORD_TS.sub("", TS.sub("", line)).strip()
         # keep timing lines even if text is empty (they bound the previous line)
         for mm, ss in stamps:
             events.append((int(mm) * 60 + float(ss) + offset, text))
