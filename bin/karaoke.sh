@@ -11,6 +11,7 @@
 #
 # Usage: karaoke.sh <input-audio> [--lang en|yue|zh|auto] [--res 1280x720]
 #                   [--device mps|cpu] [--model large-v3-turbo|medium|...]
+#                   [--lyrics words.txt|song.lrc]   time these lyrics instead of transcribing
 # Requires: ffmpeg-full (libass), the sibling .venv (demucs), uvx (whisper).
 set -euo pipefail
 
@@ -21,17 +22,19 @@ FFMPEG="${FFMPEG:-/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg}"; [ -x "$FFMPEG" ] |
 FFPROBE="${FFPROBE:-/opt/homebrew/opt/ffmpeg-full/bin/ffprobe}"; [ -x "$FFPROBE" ] || FFPROBE=ffprobe
 PY="$ROOT/.venv/bin/python"
 
-INPUT="${1:?usage: karaoke.sh <input-audio> [--lang ..] [--res ..] [--device ..] [--model ..]}"; shift || true
-LANG_OPT="auto"; RES="1280x720"; DEVICE="mps"; MODEL="large-v3-turbo"
+INPUT="${1:?usage: karaoke.sh <input-audio> [--lang ..] [--res ..] [--device ..] [--model ..] [--lyrics ..]}"; shift || true
+LANG_OPT="auto"; RES="1280x720"; DEVICE="mps"; MODEL="large-v3-turbo"; LYRICS=""
 while [[ $# -gt 0 ]]; do case "$1" in
   --lang)   LANG_OPT="$2"; shift 2;;
   --res)    RES="$2";      shift 2;;
   --device) DEVICE="$2";   shift 2;;
   --model)  MODEL="$2";    shift 2;;
+  --lyrics) LYRICS="$2";   shift 2;;
   *) echo "unknown arg: $1" >&2; exit 2;;
 esac; done
 
 [[ -f "$INPUT" ]] || { echo "no such file: $INPUT" >&2; exit 1; }
+[[ -z "$LYRICS" || -f "$LYRICS" ]] || { echo "no such file: $LYRICS" >&2; exit 1; }
 NICE="$(basename "$INPUT")"; NICE="${NICE%.*}"          # display name (may hold spaces/CJK)
 EXT="${INPUT##*.}"
 WORK="$ROOT/work/$(echo -n "$NICE" | shasum | cut -c1-8)"  # ascii-safe per-song dir
@@ -46,6 +49,11 @@ STEM="$WORK/demucs/htdemucs/track"
 VOCALS="$STEM/vocals.wav"; NOVOX="$STEM/no_vocals.wav"
 [[ -f "$VOCALS" && -f "$NOVOX" ]] || { echo "demucs output missing" >&2; exit 1; }
 
+JSON="$WORK/vocals.json"
+if [[ -n "$LYRICS" ]]; then
+echo "==> [2/4] timing the given lyrics against the vocals ..."
+"$PY" "$ROOT/bin/align_lyrics.py" "$VOCALS" "$LYRICS" "$JSON" --lang "$LANG_OPT" --device "$DEVICE"
+else
 echo "==> [2/4] transcribing vocals with word timestamps (whisper $MODEL) ..."
 WHISPER_ARGS=(--model "$MODEL" --word_timestamps True --output_format json \
               --output_dir "$WORK" --device cpu --fp16 False \
@@ -54,7 +62,7 @@ WHISPER_ARGS=(--model "$MODEL" --word_timestamps True --output_format json \
 # let whisper find the same ffmpeg (only prepend when it's an absolute path)
 case "$FFMPEG" in /*) export PATH="$(dirname "$FFMPEG"):$PATH";; esac
 uvx --from openai-whisper whisper "$VOCALS" "${WHISPER_ARGS[@]}"
-JSON="$WORK/vocals.json"
+fi
 [[ -f "$JSON" ]] || { echo "whisper json missing" >&2; exit 1; }
 
 echo "==> [3/4] building karaoke .ass (\\kf fill-sweep) ..."

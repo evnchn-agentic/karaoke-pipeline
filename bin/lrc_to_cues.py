@@ -21,15 +21,7 @@ CREDIT = re.compile(
     r"(recording )?engineer|written by)\s*[:：]\s*\S", re.I)
 
 
-def main():
-    import argparse
-    ap = argparse.ArgumentParser()
-    ap.add_argument("src"); ap.add_argument("dst")
-    ap.add_argument("--offset", type=float, default=0.0,
-                    help="constant shift in seconds added to every timestamp "
-                         "(fixes a source LRC that runs early/late; e.g. -0.3)")
-    a = ap.parse_args()
-    src, dst, offset = a.src, a.dst, a.offset
+def parse(src, offset=0.0):
     events = []  # (time, text)
     for line in open(src, encoding="utf-8-sig"):
         stamps = TS.findall(line)
@@ -71,7 +63,19 @@ def main():
         if end <= t:
             end = t + 1.0
         cues.append({"start": round(t, 3), "end": round(end, 3), "text": text})
+    return cues
 
+
+def main():
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("src"); ap.add_argument("dst")
+    ap.add_argument("--offset", type=float, default=0.0,
+                    help="constant shift in seconds added to every timestamp "
+                         "(fixes a source LRC that runs early/late; e.g. -0.3)")
+    a = ap.parse_args()
+    cues = parse(a.src, a.offset)
+    dst = a.dst
     json.dump(cues, open(dst, "w"), ensure_ascii=False, indent=1)
     print(f"{len(cues)} cues -> {dst}", file=sys.stderr)
 
