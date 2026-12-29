@@ -29,6 +29,7 @@ HOP = 320          # samples per output frame of the model
 WINDOWS = [(30, 4), (10, 3)]
 QUIET = 0.1        # a frame this much quieter than the loud parts has no singing in it ...
 QUIET_COST = 3.0   # ... so a letter there costs this much extra (log probability)
+HAN = re.compile(r"[\u3400-\u9fff\uf900-\ufaff]")
 CJK = re.compile(r"[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff]")
 
 
@@ -43,6 +44,9 @@ def split_words(line):
 
 def spell(words, lang):
     """The sound of each word in the model's 26 letters and apostrophe; '' if it has none."""
+    if lang not in ("yue", "zh") and HAN.search("".join(words)):
+        sys.exit("The lyrics contain Chinese characters, which sound different in each language: "
+                 "pass --lang yue or --lang zh. Japanese works in kana only.")
     if lang == "yue":
         import ToJyutping
         text = "".join(words)
@@ -54,32 +58,36 @@ def spell(words, lang):
         pos = 0
         for char, jyutping in ToJyutping.get_jyutping_list(text):
             i = next(k for k, e in enumerate(ends) if pos < e)
-            said[i] += jyutping or char
+            said[i] += re.sub(r"\d", "", jyutping) if jyutping else char  # wui4 -> wui
             pos += len(char)
     else:
         said = words
     roman = uroman.Uroman()
-    return [re.sub(r"[^a-z']", "", roman.romanize_string(s).lower()) for s in said]
+    said = [roman.romanize_string(s).lower() for s in said]
+    numbers = [w.strip() for w, s in zip(words, said) if re.search(r"\d", s)]
+    if numbers:
+        sys.exit(f"Write numbers the way they are sung (2 -> two): {', '.join(numbers)}")
+    return [re.sub(r"[^a-z']", "", s) for s in said]
 
 
 def emissions(wav, device):
     """How likely each letter is in each frame, as log probabilities (frames x letters)."""
     model = MMS_FA.get_model(with_star=True).to(device).eval()
-    frames = -(-len(wav) // HOP)
+    frames = len(wav) // HOP
+    wav = torch.nn.functional.pad(wav, (0, HOP))  # the model needs a little sound after the last frame
     heard = torch.zeros(len(WINDOWS), frames, len(MMS_FA.get_dict(star="*")))
     with torch.inference_mode():
         for w, (chunk, pad) in enumerate(WINDOWS):
             step, pad = chunk * RATE, pad * RATE
-            for a in range(0, len(wav), step):
+            for a in range(0, frames * HOP, step):
                 left = min(a, pad)
-                piece = wav[a - left:a + step + pad]
-                e, _ = model(torch.nn.functional.pad(piece, (0, max(0, RATE - len(piece))))[None].to(device))
+                e, _ = model(wav[None, a - left:a + step + pad + HOP].to(device))
                 e = e[0, left // HOP:(left + step) // HOP].cpu()[:frames - a // HOP]
                 heard[w, a // HOP:a // HOP + len(e)] = e
     em = heard.logsumexp(0) - torch.log(torch.tensor(float(len(WINDOWS))))
 
     # Loudness over half a second around each frame, on the separated vocals
-    power = torch.nn.functional.pad(wav, (0, frames * HOP - len(wav))).view(frames, HOP).pow(2).mean(1)
+    power = wav[:frames * HOP].view(frames, HOP).pow(2).mean(1)
     loud = torch.nn.functional.avg_pool1d(power[None], 25, 1, 12, count_include_pad=False)[0].sqrt()
     em[loud <= QUIET * loud.quantile(0.95), 1:-1] -= QUIET_COST  # not column 0 (blank) or the last (star)
     return em
