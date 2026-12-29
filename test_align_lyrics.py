@@ -25,6 +25,8 @@ assert split_words("say 你好 now") == [" say", " 你", "好", " now"]
 assert split_words("愛,baby") == [" 愛", ",baby"]
 assert spell([" für", " don't", " –"], None) == ["fuer", "don't", ""]
 assert spell([" 回", "頭", " oh"], "yue") == ["wui", "tau", "oh"]  # Cantonese, not Mandarin "huitou"
+assert spell([" 一", "千", "零", "一", "夜"], "zh") == ["yi", "qian", "ling", "yi", "ye"]  # not "1", "1000"
+assert spell([" 一", "千"], "yue") == ["jat", "cin"]
 
 for words, lang in ([" 回"], None), ([" 回"], "auto"), ([" 私"], "ja"), ([" one", " 2"], "en"), ([" 2", "人"], "yue"):
     try:

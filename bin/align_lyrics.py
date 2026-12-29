@@ -32,6 +32,11 @@ QUIET_COST = 3.0   # ... so a letter there costs this much extra (log probabilit
 HAN = re.compile(r"[\u3400-\u9fff\uf900-\ufaff]")
 CJK = re.compile(r"[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff]")
 
+# uroman turns these characters into digits ("一" -> 1), so they need their Mandarin sound spelled out
+MANDARIN = str.maketrans(dict(zip(
+    "一二三四五六七八九十百千零嗯陌漆幺仨廿",
+    "yi er san si wu liu qi ba jiu shi bai qian ling en mo qi yao sa nian".split())))
+
 
 def split_words(line):
     """'say 你好 now' -> [' say', ' 你', '好', ' now'], with Whisper's leading space at word starts."""
@@ -60,6 +65,8 @@ def spell(words, lang):
             i = next(k for k, e in enumerate(ends) if pos < e)
             said[i] += re.sub(r"\d", "", jyutping) if jyutping else char  # wui4 -> wui
             pos += len(char)
+    elif lang == "zh":
+        said = [w.translate(MANDARIN) for w in words]
     else:
         said = words
     roman = uroman.Uroman()
