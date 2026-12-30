@@ -7,6 +7,7 @@ via ASS \\move (smooth, no row-jump). The active line carries a \\kf fill sweep
 whose total duration is CAPPED to a singing pace — so when an instrumental
 interlude makes a line's on-screen window long, the sweep completes at a natural
 speed and then holds fully-sung, instead of dragging across the interlude.
+A cue that has "words" (see whisper_to_cues.py) sweeps each word at its own time.
 
 Usage: karaoke_scroll.py cues.json out.ass [--res 1280x720] [--fontsize 44]
                         [--slots 2] [--per-char-cs 55]
@@ -15,6 +16,8 @@ import argparse
 import json
 import statistics
 import sys
+
+from whisper_to_ass import build_line, cs
 
 
 def ass_time(s: float) -> str:
@@ -41,6 +44,13 @@ def kf_capped(text: str, window_s: float, per_char_cs: int, floor_cs: int) -> st
         out.append(f"{{\\kf{max(1, d)}}}{c}")
         k += 1
     return "".join(out)
+
+
+def kf_words(cue):
+    """The sweep from the cue's own word times, waiting until the first word is sung."""
+    start, _, text = build_line(cue, None)
+    lead = cs(start - float(cue["start"]))
+    return f"{{\\kf{lead}}}{text}" if lead else text
 
 
 HEADER = """[Script Info]
@@ -144,8 +154,9 @@ def main():
             mv = (f"\\an5\\pos({cx},{y_curr})" if w == 0
                   else f"\\an5\\move({cx},{y_prev},{cx},{y_curr},0,{dur_ms})")
             if off == 0:
-                body = "{" + mv + "}" + kf_capped(cues[L]["text"], windows[w],
-                                                  args.per_char_cs, floor_cs)
+                sweep = (kf_words(cues[L]) if cues[L].get("words") else
+                         kf_capped(cues[L]["text"], windows[w], args.per_char_cs, floor_cs))
+                body = "{" + mv + "}" + sweep
             else:
                 body = ctx_body(off, cues[L]["text"], mv)
             lines_out.append(

@@ -79,6 +79,11 @@ interludes), `lrc_to_cues.py` / `whisper_to_cues.py` + `cues_to_ass.py` (drive t
 same view from a timed `.lrc` or from Whisper), and `ocr_hardsubs.py` / `bench.py` /
 `ssm.py` (OCR burned-in subs, benchmark ASR-vs-OCR, chroma self-similarity).
 
+To make the scrolling view follow the voice, give it word times:
+`whisper_to_cues.py vocals.json cues.json && karaoke_scroll.py cues.json out.ass`, where
+`vocals.json` is from Whisper or `align_lyrics.py`. Cues from an `.lrc` file still sweep evenly.
+Leave unsung lines such as titles or "(MUSIC)" out of the lyrics, or they are timed as if sung.
+
 ## Requirements
 
 - `ffmpeg-full` (has libass): `brew install ffmpeg-full`
