@@ -22,7 +22,10 @@ What the score does not tell:
 - The two rows answer different questions. Whisper has to guess the words, and a wrong word counts as not on time: it found 81% of them, and 85% of those were on time.
 - Whisper was run with the flags of `bin/karaoke.sh` and `--lang en`, on the same separated vocals.
 - The held-out songs were scored twice: 95.3% first, 95.1% after review fixes that touch the last frames of each song. No setting was changed in between.
-- No Cantonese, Mandarin or Japanese song in the set. @@CANTO@@
+- No Cantonese, Mandarin or Japanese song in the set. Checked instead on 7 songs of a Cantonese CD
+  against the line stamps of web lyrics files, which are not hand-checked: with one constant shift per song removed, 75% of line starts
+  agree within 0.3 s. The shifts reach 1.2 s, and Whisper's word times put the same song's file 1.1 s early too, so much of
+  the disagreement is in the files. Cantonese and Mandarin spelling came out about equal there.
 - Lyrics in the set match the singing. Lyrics from the web often do not, and nobody has measured that.
 
 ## Attempts (newest first, never edit an old row)
