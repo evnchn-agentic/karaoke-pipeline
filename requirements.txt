@@ -1,6 +1,10 @@
 # Core pipeline — stem separation (pulls torch automatically)
 demucs
 soundfile
+# Timing lyrics you already have (bin/align_lyrics.py, karaoke.sh --lyrics)
+torchaudio
+uroman
+ToJyutping
 # Analysis / benchmarking extras (bin/ssm.py, bin/bench.py)
 numpy
 librosa

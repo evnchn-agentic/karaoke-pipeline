@@ -34,7 +34,18 @@ derivative of *Code Monkey*, licensed **separately from the code**; see
 ```bash
 bin/karaoke.sh <input-audio> [--lang en|yue|zh|auto] [--res 1280x720]
                              [--device mps|cpu] [--model large-v3-turbo]
+                             [--lyrics words.txt|song.lrc]
 ```
+
+**Have the lyrics? Pass them with `--lyrics`.** The words are then right by definition, and far more of
+them light up on time: 91.1% of words within 0.3 s of a person's timing, against 68.5% when Whisper
+transcribes (10 English songs that were not used for tuning, see [RECORD.md](RECORD.md)).
+
+- One sung line per text line. An `.lrc` works too: its text is used, its stamps are not.
+- Chinese lyrics need `--lang yue` or `--lang zh`, because the same characters sound different.
+  Japanese works in kana only. Write numbers the way they are sung (`2` → `two`).
+- The model behind it (torchaudio `MMS_FA`, 1.2 GB, downloaded on first use) is
+  [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/): **non-commercial use only**.
 
 - `--lang` — Whisper language. `en` for English; `yue` for Cantonese (Cantopop),
   `zh` for Mandarin. `auto` = detect.
@@ -55,6 +66,7 @@ for f in ~/Music/album/*.flac; do bin/karaoke.sh "$f" --lang en; done
 |------|------|--------|
 | Stem split | Demucs `htdemucs --two-stems=vocals` | `vocals.wav`, `no_vocals.wav` |
 | Lyric timing | openai-whisper (`--word_timestamps`) on the **vocals** stem | `vocals.json` |
+| Lyric timing with `--lyrics` | `align_lyrics.py` (torchaudio `MMS_FA`) on the **vocals** stem | `vocals.json` |
 | Karaoke subs | `whisper_to_ass.py` (`\kf` fill-sweep per word) | `track.ass` |
 | Render | `ffmpeg-full` + libass `ass=` filter | two `.mp4` + `.no_vocal.wav` |
 
@@ -81,7 +93,8 @@ same view from a timed `.lrc` or from Whisper), and `ocr_hardsubs.py` / `bench.p
 - Whisper `large-v3-turbo` handles Cantonese but timing on dense/fast lines can
   drift — if a line's sweep lags, `medium` sometimes aligns better; try both.
 - If you have an official timed `.lrc`, prefer feeding that (via `lrc_to_cues.py`)
-  over ASR — cleaner timing, no transcription errors.
+  over ASR — cleaner timing, no transcription errors. For per-character sweeps from it, pass it with
+  `--lyrics song.lrc --lang yue`.
 
 ## Extending
 

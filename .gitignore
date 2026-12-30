@@ -43,3 +43,5 @@ __pycache__/
 
 # ...except the CC-licensed demo asset (Jonathan Coulton, CC BY-NC 3.0)
 /demo.gif
+timing/data/
+timing/out/
