@@ -63,7 +63,7 @@ WHISPER_ARGS=(--model "$MODEL" --word_timestamps True --output_format json \
 case "$FFMPEG" in /*) export PATH="$(dirname "$FFMPEG"):$PATH";; esac
 uvx --from openai-whisper whisper "$VOCALS" "${WHISPER_ARGS[@]}"
 fi
-[[ -f "$JSON" ]] || { echo "whisper json missing" >&2; exit 1; }
+[[ -f "$JSON" ]] || { echo "word timings missing" >&2; exit 1; }
 
 echo "==> [3/4] building karaoke .ass (\\kf fill-sweep) ..."
 ASS="$WORK/track.ass"

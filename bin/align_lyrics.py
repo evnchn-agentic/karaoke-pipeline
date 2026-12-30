@@ -154,6 +154,8 @@ def main():
         lines = [cue["text"] for cue in lrc_to_cues.parse(args.lyrics)]
     else:
         lines = [x.strip() for x in open(args.lyrics, encoding="utf-8-sig") if x.strip()]
+    if not lines:
+        sys.exit(f"no lyrics in {args.lyrics}")
     segments = align(wav, lines, args.lang, args.device)
     json.dump({"segments": segments}, open(args.out, "w"), ensure_ascii=False, indent=1)
     print(f"timed {sum(len(s['words']) for s in segments)} words in {len(segments)} lines -> {args.out}",

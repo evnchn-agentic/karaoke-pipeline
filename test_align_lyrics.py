@@ -67,6 +67,10 @@ assert [s["text"] for s in segs] == ["hi – yo", "(no)"]  # a line with nothing
 assert [w["word"] for w in segs[0]["words"]] == [" hi –", " yo"]
 starts = [w["start"] for s in segs for w in s["words"]]
 assert starts == [1.0, 2.0, 7.0], starts
+# doubled letters stay two targets
+align_lyrics.emissions = lambda wav, device: heard([(50, "a"), (52, "l"), (54, "l")], 100)
+assert [(w["start"], w["end"]) for w in align(None, ["all"])[0]["words"]] == [(1.0, 1.1)]
+
 # A method that missed the first chorus is not blamed for the second
 sys.path.insert(0, str(pathlib.Path(__file__).parent / "timing"))
 from score import score_song
